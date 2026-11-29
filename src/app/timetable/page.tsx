@@ -167,6 +167,7 @@ function TimetablePageInner() {
   const [saveProgress, setSaveProgress] = useState<{ done: number; total: number } | null>(null);
   const [semesterStart, setSemesterStart] = useState<string>('');
   const [semesterPreWeeks, setSemesterPreWeeks] = useState<number>(0);
+  const [selectedWeek, setSelectedWeek] = useState<'all' | number>('all');
   const fileRef = useRef<HTMLInputElement>(null);
 
   /* Pick the most recent semester that has data (only when the URL doesn't specify one) */
@@ -217,6 +218,7 @@ function TimetablePageInner() {
     setRefImage(localStorage.getItem(key));
     setSemesterStart(localStorage.getItem(`timetable_start_${semester}_${user.id}`) || '');
     setSemesterPreWeeks(Number(localStorage.getItem(`timetable_pre_${semester}_${user.id}`)) || 0);
+    setSelectedWeek('all');
   }, [semester, user]);
 
   const handleSemesterStartChange = (val: string) => {
@@ -388,6 +390,12 @@ function TimetablePageInner() {
     for (let i = semesterPreWeeks; i >= 1; i--) weekSet.add(-i);
     return Array.from(weekSet).sort((a, b) => a - b);
   }, [groupedWeeks, semesterPreWeeks]);
+
+  /* Weeks shown in the detailed schedule (filtered by the week dropdown) */
+  const visibleScheduleWeeks = useMemo(
+    () => (selectedWeek === 'all' || !allScheduleWeeks.includes(selectedWeek) ? allScheduleWeeks : [selectedWeek]),
+    [allScheduleWeeks, selectedWeek],
+  );
 
   if (authLoading) return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-dark-base">
@@ -828,6 +836,28 @@ function TimetablePageInner() {
                 <span className="text-sm font-extrabold text-slate-700 dark:text-white">ตารางรายละเอียดการสอน</span>
               </div>
               <div className="flex flex-wrap items-center gap-4">
+                {semesterStart && allScheduleWeeks.length > 0 && (
+                  <label className="flex items-center gap-2">
+                    <span className="text-xs text-slate-400">แสดง</span>
+                    <select
+                      value={selectedWeek === 'all' || !allScheduleWeeks.includes(selectedWeek) ? 'all' : String(selectedWeek)}
+                      onChange={e => setSelectedWeek(e.target.value === 'all' ? 'all' : Number(e.target.value))}
+                      className="glass-input rounded-xl px-3 py-1.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-coral"
+                    >
+                      <option value="all">ทุกสัปดาห์</option>
+                      {allScheduleWeeks.map(w => (
+                        <option key={w} value={w}>
+                          {w < 0
+                            ? `ก่อนเปิดภาค · สัปดาห์ที่ ${-w}`
+                            : w > TOTAL_WEEKS
+                              ? `หลังปิดภาค · สัปดาห์ที่ ${postIndex(w)}`
+                              : `สัปดาห์ที่ ${w}`}
+                          {` (${weekDateRange(semesterStart, w)})`}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
                 <div className="flex items-center gap-1.5">
                   <span className="text-xs text-slate-400">ก่อนเปิดภาค</span>
                   <button
@@ -877,10 +907,11 @@ function TimetablePageInner() {
               </div>
             ) : (
               <div>
-                {allScheduleWeeks.map((week, idx) => {
-                  const prevWeek = idx > 0 ? allScheduleWeeks[idx - 1] : null;
-                  const isFirstRegular = week > 0 && prevWeek !== null && prevWeek < 0;
-                  const isFirstPost = week > TOTAL_WEEKS && (prevWeek === null || prevWeek <= TOTAL_WEEKS);
+                {visibleScheduleWeeks.map((week, idx) => {
+                  const filtered = visibleScheduleWeeks.length !== allScheduleWeeks.length;
+                  const prevWeek = idx > 0 ? visibleScheduleWeeks[idx - 1] : null;
+                  const isFirstRegular = !filtered && week > 0 && prevWeek !== null && prevWeek < 0;
+                  const isFirstPost = !filtered && week > TOTAL_WEEKS && (prevWeek === null || prevWeek <= TOTAL_WEEKS);
                   const isPre = week < 0;
                   const isPost = week > TOTAL_WEEKS;
                   const rows = groupedWeeks.find(g => g.week === week)?.rows ?? [];
