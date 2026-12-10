@@ -28,8 +28,8 @@ export const WORK_TYPES = [
     mainCode: '3',
     mainLabel: 'บริการวิชาการ',
     subs: [
-      { code: '3.1.1', label: 'วิทยากรภายในองค์กร',                                          hasRole: false },
-      { code: '3.1.2', label: 'วิทยากรภายนอกองค์กร',                                         hasRole: false },
+      { code: '3.3.1', label: 'เป็นวิทยากร (มอ. และหน่วยงานภาครัฐอื่น ๆ) รวมถึงการสอนหลักสูตรฝึกอบรมวุฒิบัตร', hasRole: false },
+      { code: '3.3.2', label: 'เป็นวิทยากรในหลักสูตร Trainings เพื่อ Upskill, Reskill, New skill ที่มหาวิทยาลัย/ส่วนงาน จัดให้กับบุคคลภายนอก', hasRole: false },
       { code: '3.27',  label: 'ภาระงานบริการวิชาการ',                                         hasRole: false },
       { code: '3.24',  label: 'การให้บริการวิชาการที่ทำในลักษณะ Consultant',                  hasRole: false },
       { code: '3.25',  label: 'การออกให้บริการชุมชน, พัฒนาชุมชน',                             hasRole: false },

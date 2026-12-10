@@ -33,7 +33,7 @@ function WorklogFormInner() {
   const [startTime,    setStartTime]    = useState('09:00');
   const [endTime,      setEndTime]      = useState('12:00');
   const [excludeLunch, setExcludeLunch] = useState(false);
-  const [workTypeCode, setWorkTypeCode] = useState('3.1.1');
+  const [workTypeCode, setWorkTypeCode] = useState('3.3.1');
   const [workTypeRole, setWorkTypeRole] = useState('');
   const [existingImages,    setExistingImages]    = useState<string[]>([]);
   const [newImageFiles,     setNewImageFiles]     = useState<File[]>([]);

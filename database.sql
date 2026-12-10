@@ -193,3 +193,11 @@ create policy "Users can delete their own timetable_entries"
 -- เพิ่มคอลัมน์ weeks สำหรับระบุสัปดาห์ที่สอน (array ว่าง = สอนทุกสัปดาห์)
 alter table public.timetable_entries
   add column if not exists weeks int[] not null default '{}'::int[];
+
+-- ============================================================
+-- เปลี่ยนรหัสหมวดวิทยากร (รันครั้งเดียวใน Supabase SQL Editor)
+--   3.1.1 วิทยากรภายในองค์กร  → 3.3.1 เป็นวิทยากร (มอ. และหน่วยงานภาครัฐอื่น ๆ) รวมถึงการสอนหลักสูตรฝึกอบรมวุฒิบัตร
+--   3.1.2 วิทยากรภายนอกองค์กร → 3.3.2 เป็นวิทยากรในหลักสูตร Trainings เพื่อ Upskill, Reskill, New skill ที่มหาวิทยาลัย/ส่วนงาน จัดให้กับบุคคลภายนอก
+-- ============================================================
+update public.work_logs set work_type_code = '3.3.1' where work_type_code = '3.1.1';
+update public.work_logs set work_type_code = '3.3.2' where work_type_code = '3.1.2';
