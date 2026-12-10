@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { createClient } from '@supabase/supabase-js';
 import WorklogDetailClient from './WorklogDetailClient';
 import {
-  calcHours, formatHours, formatThaiDate,
+  calcLogHours, formatHours, formatDateRange,
   getWorkTypeFullLabel, getWorkTypeMainCode,
 } from '@/lib/worklog-types';
 
@@ -36,11 +36,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const mainLabel = mainCode === '1' ? 'การเรียนการสอน' : mainCode === '3' ? 'บริการวิชาการ' : 'ภาระงานอื่น ๆ';
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const fullLabel = getWorkTypeFullLabel(data as any);
-  const hours     = calcHours(data.start_time, data.end_time, data.exclude_lunch);
+  const hours     = calcLogHours(data);
   const images: string[] = data.images ?? [];
 
   const description = [
-    `📅 ${formatThaiDate(data.work_date)}`,
+    `📅 ${formatDateRange(data.work_date, data.end_date ?? data.work_date)}`,
     `⏱ ${data.start_time.slice(0, 5)} – ${data.end_time.slice(0, 5)} น. (${formatHours(hours)})`,
     `🏷 ${data.work_type_code} ${mainLabel} – ${fullLabel}`,
     data.description ? `\n${data.description}` : '',

@@ -116,6 +116,8 @@ alter table public.work_logs
 -- ฟังก์ชันสำหรับดึงข้อมูล worklog เพื่อสร้าง Open Graph meta tags
 -- ทำงานด้วย SECURITY DEFINER (รันในสิทธิ์ postgres) จึงข้าม RLS ได้
 -- anon role จะเรียกฟังก์ชันนี้เพื่อสร้าง OG tags โดยไม่ต้องเปิด public read บนตาราง
+-- (drop ก่อน เพราะ return type เปลี่ยน — เพิ่ม end_date)
+drop function if exists get_worklog_share_data(uuid);
 create or replace function get_worklog_share_data(p_id uuid)
 returns table (
   id             uuid,
@@ -123,6 +125,7 @@ returns table (
   description    text,
   images         text[],
   work_date      text,
+  end_date       text,
   work_type_code text,
   work_type_role text,
   start_time     text,
@@ -139,6 +142,7 @@ as $$
     description,
     images,
     work_date::text,
+    coalesce(end_date, work_date)::text,
     work_type_code,
     work_type_role,
     start_time::text,

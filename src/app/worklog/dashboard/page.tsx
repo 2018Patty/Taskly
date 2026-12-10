@@ -8,7 +8,7 @@ import { useTheme } from '@/context/theme-context';
 import { supabase } from '@/lib/supabase';
 import {
   WorkLog, WORK_TYPES,
-  calcHours, formatHours, formatThaiDate,
+  calcLogHours, formatHours, formatThaiDate,
   getWorkTypeMainCode, getWorkTypeFullLabel,
 } from '@/lib/worklog-types';
 import ExportMenu from '@/components/export-menu';
@@ -157,7 +157,7 @@ export default function WorklogDashboard() {
   }, [safeStart, safeEnd]);
 
   /* stats */
-  const totalHours = useMemo(() => filteredLogs.reduce((s, l) => s + calcHours(l.start_time, l.end_time, l.exclude_lunch), 0), [filteredLogs]);
+  const totalHours = useMemo(() => filteredLogs.reduce((s, l) => s + calcLogHours(l), 0), [filteredLogs]);
   const uniqueDays = useMemo(() => new Set(filteredLogs.map(l => l.work_date)).size, [filteredLogs]);
   const avgPerDay  = uniqueDays > 0 ? totalHours / uniqueDays : 0;
 
@@ -167,7 +167,7 @@ export default function WorklogDashboard() {
       const group   = WORK_TYPES.find(g => g.mainCode === code);
       const catLogs = filteredLogs.filter(l => getWorkTypeMainCode(l.work_type_code) === code);
       return { code, label: group?.mainLabel ?? '', count: catLogs.length,
-        hours: catLogs.reduce((s, l) => s + calcHours(l.start_time, l.end_time, l.exclude_lunch), 0) };
+        hours: catLogs.reduce((s, l) => s + calcLogHours(l), 0) };
     }),
   [filteredLogs]);
 
@@ -180,7 +180,7 @@ export default function WorklogDashboard() {
         const dateStr = addDays(safeStart, i);
         const d       = new Date(dateStr + 'T00:00:00');
         const dLogs   = filteredLogs.filter(l => l.work_date === dateStr);
-        return { label: String(d.getDate()), hours: dLogs.reduce((s, l) => s + calcHours(l.start_time, l.end_time, l.exclude_lunch), 0), count: dLogs.length, highlight: dateStr === todayStr };
+        return { label: String(d.getDate()), hours: dLogs.reduce((s, l) => s + calcLogHours(l), 0), count: dLogs.length, highlight: dateStr === todayStr };
       });
     }
     const months: string[] = [];
@@ -192,7 +192,7 @@ export default function WorklogDashboard() {
       const mLogs = filteredLogs.filter(l => l.work_date.startsWith(ym));
       const mi    = Number(ym.slice(5, 7)) - 1;
       const yr    = ym.slice(0, 4);
-      return { label: `${THAI_MONTHS_SHORT[mi]}${months.length > 12 ? ` '${yr.slice(2)}` : ''}`, hours: mLogs.reduce((s, l) => s + calcHours(l.start_time, l.end_time, l.exclude_lunch), 0), count: mLogs.length, highlight: ym === nowYM };
+      return { label: `${THAI_MONTHS_SHORT[mi]}${months.length > 12 ? ` '${yr.slice(2)}` : ''}`, hours: mLogs.reduce((s, l) => s + calcLogHours(l), 0), count: mLogs.length, highlight: ym === nowYM };
     });
   }, [filteredLogs, safeStart, safeEnd, rangeDays, showDaily]);
 
@@ -203,7 +203,7 @@ export default function WorklogDashboard() {
     WORK_TYPES.flatMap(g => g.subs.map(sub => {
       const subLogs = filteredLogs.filter(l => l.work_type_code === sub.code);
       return { code: sub.code, label: sub.label, mainCode: g.mainCode, count: subLogs.length,
-        hours: subLogs.reduce((s, l) => s + calcHours(l.start_time, l.end_time, l.exclude_lunch), 0) };
+        hours: subLogs.reduce((s, l) => s + calcLogHours(l), 0) };
     })).filter(t => t.count > 0).sort((a, b) => b.hours - a.hours),
   [filteredLogs]);
 
@@ -218,7 +218,7 @@ export default function WorklogDashboard() {
     return [...base].sort((a, b) => {
       let cmp = 0;
       if (sort.key === 'work_date')     cmp = a.work_date.localeCompare(b.work_date);
-      if (sort.key === 'hours')         cmp = calcHours(a.start_time, a.end_time, a.exclude_lunch) - calcHours(b.start_time, b.end_time, b.exclude_lunch);
+      if (sort.key === 'hours')         cmp = calcLogHours(a) - calcLogHours(b);
       if (sort.key === 'work_type_code') cmp = a.work_type_code.localeCompare(b.work_type_code);
       return sort.asc ? cmp : -cmp;
     });
@@ -565,7 +565,7 @@ export default function WorklogDashboard() {
                     ) : tableRows.map(log => {
                       const mainCode = getWorkTypeMainCode(log.work_type_code);
                       const meta     = CAT_META[mainCode as keyof typeof CAT_META];
-                      const hrs      = calcHours(log.start_time, log.end_time, log.exclude_lunch);
+                      const hrs      = calcLogHours(log);
                       return (
                         <tr key={log.id}
                           onClick={() => router.push(`/worklog/${log.id}`)}
@@ -610,7 +610,7 @@ export default function WorklogDashboard() {
                       <tr>
                         <td colSpan={4} className="px-4 py-3 text-xs font-extrabold text-slate-600 dark:text-slate-300">รวม</td>
                         <td className="px-4 py-3 text-xs font-extrabold text-coral tabular-nums">
-                          {formatHours(tableRows.reduce((s, l) => s + calcHours(l.start_time, l.end_time, l.exclude_lunch), 0))}
+                          {formatHours(tableRows.reduce((s, l) => s + calcLogHours(l), 0))}
                         </td>
                         <td colSpan={2} />
                       </tr>

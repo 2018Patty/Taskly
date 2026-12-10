@@ -8,7 +8,7 @@ import { saveAs } from 'file-saver';
 import type { Todo } from '@/components/task-calendar';
 import type { ScheduleRow } from '@/app/timetable/page';
 import {
-  WorkLog, calcHours, formatHours, formatThaiDate,
+  WorkLog, calcHours, calcLogHours, formatHours, formatThaiDate,
   getWorkTypeFullLabel, getWorkTypeMainCode,
 } from './worklog-types';
 
@@ -240,7 +240,7 @@ const MAIN_LABEL: Record<string, string> = {
 };
 
 export async function exportWorklogToWord(logs: WorkLog[], period: string, withImages: boolean) {
-  const totalHours = logs.reduce((s, l) => s + calcHours(l.start_time, l.end_time, l.exclude_lunch), 0);
+  const totalHours = logs.reduce((s, l) => s + calcLogHours(l), 0);
   const uniqueDays = new Set(logs.map(l => l.work_date)).size;
 
   const children: (Paragraph | Table)[] = [
@@ -257,7 +257,7 @@ export async function exportWorklogToWord(logs: WorkLog[], period: string, withI
 
   for (let i = 0; i < logs.length; i++) {
     const l = logs[i];
-    const hours    = calcHours(l.start_time, l.end_time, l.exclude_lunch);
+    const hours    = calcLogHours(l);
     const mainCode = getWorkTypeMainCode(l.work_type_code);
     const fullLabel = getWorkTypeFullLabel(l);
 
@@ -303,7 +303,7 @@ export function exportWorklogToExcel(logs: WorkLog[], period: string) {
   ];
 
   const rows = logs.map((l, i) => {
-    const hours    = calcHours(l.start_time, l.end_time, l.exclude_lunch);
+    const hours    = calcLogHours(l);
     const mainCode = getWorkTypeMainCode(l.work_type_code);
     const fullLabel = getWorkTypeFullLabel(l);
     return [
@@ -324,7 +324,7 @@ export function exportWorklogToExcel(logs: WorkLog[], period: string) {
 
   /* summary sheet */
   const summaryHeader = ['ช่วงเวลา', 'จำนวนรายการ', 'ชั่วโมงรวม', 'วันปฏิบัติงาน'];
-  const totalHours = logs.reduce((s, l) => s + calcHours(l.start_time, l.end_time, l.exclude_lunch), 0);
+  const totalHours = logs.reduce((s, l) => s + calcLogHours(l), 0);
   const uniqueDays = new Set(logs.map(l => l.work_date)).size;
   const summaryRow  = [period, logs.length, Math.round(totalHours * 100) / 100, uniqueDays];
 

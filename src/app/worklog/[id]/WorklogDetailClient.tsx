@@ -9,7 +9,7 @@ import { supabase } from '@/lib/supabase';
 import { deleteTodoImages } from '@/lib/storage';
 import {
   WorkLog,
-  calcHours, formatHours, formatThaiDate, formatDateRange,
+  calcLogHours, formatHours, formatThaiDate, formatDateRange,
   getWorkTypeMainCode, getWorkTypeFullLabel,
 } from '@/lib/worklog-types';
 import {
@@ -57,7 +57,7 @@ export default function WorklogDetailClient({ id }: { id: string }) {
   const buildShareText = (l: WorkLog) => {
     const mainCode  = getWorkTypeMainCode(l.work_type_code);
     const mainLabel = mainCode === '1' ? 'การเรียนการสอน' : mainCode === '3' ? 'บริการวิชาการ' : 'ภาระงานอื่น ๆ';
-    const hrs       = calcHours(l.start_time, l.end_time, l.exclude_lunch);
+    const hrs       = calcLogHours(l);
     const fullLabel = getWorkTypeFullLabel(l);
     const lines = [
       `📋 บันทึกภาระงาน: ${l.title}`,
@@ -117,7 +117,7 @@ export default function WorklogDetailClient({ id }: { id: string }) {
   );
 
   const images    = log.images ?? [];
-  const hours     = calcHours(log.start_time, log.end_time, log.exclude_lunch);
+  const hours     = calcLogHours(log);
   const mainCode  = getWorkTypeMainCode(log.work_type_code);
   const fullLabel = getWorkTypeFullLabel(log);
 

@@ -11,7 +11,7 @@ import { Todo } from '@/components/task-calendar';
 import TaskDetails from '@/components/task-details';
 import {
   WorkLog,
-  calcHours, formatHours, formatThaiDate, getWorkTypeMainCode,
+  calcLogHours, formatHours, formatThaiDate, getWorkTypeMainCode,
 } from '@/lib/worklog-types';
 import {
   LogOut, Sun, Moon, Plus, Grid, Clock, User, Sparkles,
@@ -240,7 +240,7 @@ export default function HomePage() {
 
               <div className="flex items-center gap-3 flex-wrap">
                 <span className="text-sm font-extrabold text-honey tabular-nums bg-black/30 px-3 py-1.5 rounded-xl backdrop-blur-sm">
-                  {formatHours(calcHours(heroLog.start_time, heroLog.end_time, heroLog.exclude_lunch))}
+                  {formatHours(calcLogHours(heroLog))}
                 </span>
                 <span className="text-xs font-bold text-white/60">
                   {heroLog.start_time.slice(0,5)} – {heroLog.end_time.slice(0,5)} น.
@@ -295,7 +295,7 @@ export default function HomePage() {
                 {galleryLogs.map(log => {
                   const mc   = getWorkTypeMainCode(log.work_type_code);
                   const meta = CAT_META[mc];
-                  const hrs  = calcHours(log.start_time, log.end_time, log.exclude_lunch);
+                  const hrs  = calcLogHours(log);
                   const thumb = log.images && log.images.length > 0 ? log.images[0] : null;
                   return (
                     <div key={log.id}

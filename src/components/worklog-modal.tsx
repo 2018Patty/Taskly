@@ -6,7 +6,7 @@ import {
   WorkLog,
   WorkLogFormData,
   WORK_TYPES,
-  calcHours,
+  calcLogHours,
   formatHours,
   getWorkTypeSub,
 } from '@/lib/worklog-types';
@@ -36,7 +36,7 @@ export default function WorklogModal({ isOpen, onClose, onSave, log }: WorklogMo
   const [errorMsg, setErrorMsg]   = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const hours           = calcHours(startTime, endTime, excludeLunch);
+  const hours           = calcLogHours({ start_time: startTime, end_time: endTime, exclude_lunch: excludeLunch, work_date: workDate, end_date: endDate });
   const selectedSub     = getWorkTypeSub(workTypeCode);
   const showRoleInput   = selectedSub?.hasRole ?? false;
 

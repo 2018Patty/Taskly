@@ -72,6 +72,26 @@ export function calcHours(startTime: string, endTime: string, excludeLunch = fal
   return diffMins > 0 ? parseFloat((diffMins / 60).toFixed(2)) : 0;
 }
 
+/** จำนวนวันตั้งแต่ startDate ถึง endDate (นับรวมทั้งสองวัน) — ขั้นต่ำ 1 วัน */
+export function countDays(startDate?: string | null, endDate?: string | null): number {
+  if (!startDate || !endDate || endDate <= startDate) return 1;
+  const s = Date.UTC(+startDate.slice(0, 4), +startDate.slice(5, 7) - 1, +startDate.slice(8, 10));
+  const e = Date.UTC(+endDate.slice(0, 4),   +endDate.slice(5, 7) - 1,   +endDate.slice(8, 10));
+  return Math.round((e - s) / 86_400_000) + 1;
+}
+
+/** ชั่วโมงรวมของภาระงาน = ชั่วโมงต่อวัน × จำนวนวัน (work_date → end_date) */
+export function calcLogHours(log: {
+  start_time: string;
+  end_time: string;
+  exclude_lunch?: boolean | null;
+  work_date?: string | null;
+  end_date?: string | null;
+}): number {
+  const perDay = calcHours(log.start_time, log.end_time, log.exclude_lunch ?? false);
+  return parseFloat((perDay * countDays(log.work_date, log.end_date)).toFixed(2));
+}
+
 export function formatHours(hours: number): string {
   if (hours <= 0) return '0 ชม.';
   const h = Math.floor(hours);

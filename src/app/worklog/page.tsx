@@ -9,7 +9,7 @@ import { supabase } from '@/lib/supabase';
 import {
   WorkLog,
   WORK_TYPES,
-  calcHours,
+  calcLogHours,
   formatHours,
   formatShortDate,
   formatThaiDate,
@@ -54,9 +54,9 @@ export default function WorklogPage() {
   useEffect(() => { if (user) fetchLogs(); }, [user, fetchLogs]);
 
   // Stats (entire dataset, not filtered)
-  const totalHours = logs.reduce((s, l) => s + calcHours(l.start_time, l.end_time, l.exclude_lunch), 0);
+  const totalHours = logs.reduce((s, l) => s + calcLogHours(l), 0);
   const thisMonthLogs  = logs.filter(l => l.work_date.startsWith(filterMonth));
-  const monthlyHours   = thisMonthLogs.reduce((s, l) => s + calcHours(l.start_time, l.end_time, l.exclude_lunch), 0);
+  const monthlyHours   = thisMonthLogs.reduce((s, l) => s + calcLogHours(l), 0);
   const uniqueDays     = new Set(thisMonthLogs.map(l => l.work_date)).size;
   const type3Count     = logs.filter(l => l.work_type_code.startsWith('3')).length;
   const type4Count     = logs.filter(l => l.work_type_code.startsWith('4')).length;
@@ -73,7 +73,7 @@ export default function WorklogPage() {
     .sort((a, b) => {
       if (sortBy === 'date_desc') return a.work_date < b.work_date ? 1 : -1;
       if (sortBy === 'date_asc')  return a.work_date > b.work_date ? 1 : -1;
-      if (sortBy === 'hours_desc') return calcHours(a.start_time, a.end_time) < calcHours(b.start_time, b.end_time) ? 1 : -1;
+      if (sortBy === 'hours_desc') return calcLogHours(a) < calcLogHours(b) ? 1 : -1;
       return 0;
     });
 
@@ -251,7 +251,7 @@ export default function WorklogPage() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {filtered.map(log => {
-              const hours     = calcHours(log.start_time, log.end_time, log.exclude_lunch);
+              const hours     = calcLogHours(log);
               const mainCode  = getWorkTypeMainCode(log.work_type_code);
               const typeBadge = mainCode === '1'
                 ? 'bg-mint/15 text-teal-700 dark:text-mint border-mint/25'

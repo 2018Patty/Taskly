@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import {
   WorkLog,
-  calcHours,
+  calcLogHours,
   formatHours,
   formatThaiDate,
   getWorkTypeSub,
@@ -45,7 +45,7 @@ export default function WorklogDetails({ isOpen, onClose, log, onEdit, onDelete 
   if (!isOpen || !log) return null;
 
   const images    = log.images ?? [];
-  const hours     = calcHours(log.start_time, log.end_time, log.exclude_lunch);
+  const hours     = calcLogHours(log);
   const mainCode  = getWorkTypeMainCode(log.work_type_code);
   const sub       = getWorkTypeSub(log.work_type_code);
   const fullLabel = getWorkTypeFullLabel(log);
