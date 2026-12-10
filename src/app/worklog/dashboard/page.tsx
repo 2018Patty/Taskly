@@ -125,6 +125,7 @@ export default function WorklogDashboard() {
   const [loading, setLoading]     = useState(true);
   const [startDate, setStartDate] = useState(thisMonth1);
   const [endDate, setEndDate]     = useState(today);
+  const [allTime, setAllTime]     = useState(true); // ค่าเริ่มต้น: แสดงทุกเดือน (ครอบคลุมทุกรายการ)
 
   /* tab / filter state */
   const [activeTab, setActiveTab] = useState<'overview' | 'bytype'>('overview');
@@ -142,9 +143,21 @@ export default function WorklogDashboard() {
 
   useEffect(() => { if (user) fetchLogs(); }, [user, fetchLogs]);
 
-  /* date range */
-  const safeStart = startDate <= endDate ? startDate : endDate;
-  const safeEnd   = startDate <= endDate ? endDate   : startDate;
+  /* date range — "ทั้งหมด" = ตั้งแต่รายการแรกถึงรายการสุดท้าย */
+  const [allStart, allEnd] = useMemo(() => {
+    if (logs.length === 0) return [today(), today()];
+    let lo = logs[0].work_date, hi = logs[0].end_date || logs[0].work_date;
+    for (const l of logs) {
+      if (l.work_date < lo) lo = l.work_date;
+      const e = l.end_date || l.work_date;
+      if (e > hi) hi = e;
+    }
+    return [lo, hi];
+  }, [logs]);
+  const effStart  = allTime ? allStart : startDate;
+  const effEnd    = allTime ? allEnd   : endDate;
+  const safeStart = effStart <= effEnd ? effStart : effEnd;
+  const safeEnd   = effStart <= effEnd ? effEnd   : effStart;
 
   const filteredLogs = useMemo(
     () => logs.filter(l => l.work_date >= safeStart && l.work_date <= safeEnd),
@@ -226,7 +239,7 @@ export default function WorklogDashboard() {
 
   /* period label */
   const periodLabel = safeStart === safeEnd ? fmt(safeStart) : `${fmt(safeStart)} – ${fmt(safeEnd)}`;
-  const activePreset = PRESETS.findIndex(p => p.start() === startDate && p.end() === endDate);
+  const activePreset = allTime ? -1 : PRESETS.findIndex(p => p.start() === startDate && p.end() === endDate);
 
   if (authLoading) return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-dark-base">
@@ -293,21 +306,27 @@ export default function WorklogDashboard() {
               <div className="flex items-center gap-2">
                 <CalendarRange size={15} className="text-slate-400 shrink-0" />
                 <label className="text-xs font-bold text-slate-500 dark:text-slate-400 shrink-0">เริ่มต้น</label>
-                <input type="date" value={startDate} max={endDate} onChange={e => setStartDate(e.target.value)}
+                <input type="date" value={effStart} max={effEnd} onChange={e => { setStartDate(e.target.value); setEndDate(effEnd); setAllTime(false); }}
                   className="glass-input rounded-xl px-3 py-2 text-sm font-semibold text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-coral transition-all cursor-pointer" />
               </div>
               <span className="text-slate-400 font-bold">–</span>
               <div className="flex items-center gap-2">
                 <label className="text-xs font-bold text-slate-500 dark:text-slate-400 shrink-0">สิ้นสุด</label>
-                <input type="date" value={endDate} min={startDate} onChange={e => setEndDate(e.target.value)}
+                <input type="date" value={effEnd} min={effStart} onChange={e => { setEndDate(e.target.value); setStartDate(effStart); setAllTime(false); }}
                   className="glass-input rounded-xl px-3 py-2 text-sm font-semibold text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-coral transition-all cursor-pointer" />
               </div>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-200/30 dark:border-white/5">
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider shrink-0">ช่วงด่วน:</span>
+            <button onClick={() => setAllTime(true)}
+              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+                allTime
+                  ? 'bg-coral text-white shadow-sm shadow-coral/20'
+                  : 'bg-white/60 dark:bg-dark-raised text-slate-600 dark:text-slate-300 border border-slate-200/60 dark:border-white/10 hover:text-coral hover:border-coral/40'
+              }`}>ทั้งหมด</button>
             {PRESETS.map((p, i) => (
-              <button key={i} onClick={() => { setStartDate(p.start()); setEndDate(p.end()); }}
+              <button key={i} onClick={() => { setStartDate(p.start()); setEndDate(p.end()); setAllTime(false); }}
                 className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
                   activePreset === i
                     ? 'bg-coral text-white shadow-sm shadow-coral/20'
