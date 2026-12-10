@@ -30,7 +30,7 @@ export default function WorklogPage() {
   const [loadingLogs, setLoadingLogs] = useState(true);
   const [searchQuery, setSearchQuery]   = useState('');
   const [filterType, setFilterType]     = useState('all');
-  const [filterMonth, setFilterMonth]   = useState(() => new Date().toISOString().slice(0, 7));
+  const [filterMonth, setFilterMonth]   = useState(''); // '' = ทุกเดือน
   const [sortBy, setSortBy]             = useState('date_desc');
 
   const fetchLogs = useCallback(async () => {
@@ -53,8 +53,7 @@ export default function WorklogPage() {
 
   useEffect(() => { if (user) fetchLogs(); }, [user, fetchLogs]);
 
-  // Stats (entire dataset, not filtered)
-  const totalHours = logs.reduce((s, l) => s + calcLogHours(l), 0);
+  // Stats (ชั่วโมง/วันปฏิบัติ ตามเดือนที่เลือก; ไม่เลือกเดือน = ทั้งหมด)
   const thisMonthLogs  = logs.filter(l => l.work_date.startsWith(filterMonth));
   const monthlyHours   = thisMonthLogs.reduce((s, l) => s + calcLogHours(l), 0);
   const uniqueDays     = new Set(thisMonthLogs.map(l => l.work_date)).size;
@@ -151,8 +150,8 @@ export default function WorklogPage() {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {[
             { label: 'ภาระงานทั้งหมด',      value: logs.length,                unit: 'รายการ', color: 'text-coral',                bg: 'bg-coral/10 dark:bg-coral/5'   },
-            { label: `ชั่วโมง (${filterMonth.replace('-', '/')})`, value: formatHours(monthlyHours), unit: '',  color: 'text-amber-600 dark:text-honey', bg: 'bg-honey/10 dark:bg-honey/5' },
-            { label: `วันปฏิบัติ เดือนนี้`,  value: uniqueDays,                  unit: 'วัน',    color: 'text-teal-600 dark:text-mint',   bg: 'bg-mint/10 dark:bg-mint/5'  },
+            { label: filterMonth ? `ชั่วโมง (${filterMonth.replace('-', '/')})` : 'ชั่วโมงรวมทั้งหมด', value: formatHours(monthlyHours), unit: '',  color: 'text-amber-600 dark:text-honey', bg: 'bg-honey/10 dark:bg-honey/5' },
+            { label: filterMonth ? 'วันปฏิบัติ เดือนที่เลือก' : 'วันปฏิบัติทั้งหมด',  value: uniqueDays,                  unit: 'วัน',    color: 'text-teal-600 dark:text-mint',   bg: 'bg-mint/10 dark:bg-mint/5'  },
             { label: 'บริการวิชาการ / อื่น ๆ', value: `${type3Count} / ${type4Count}`, unit: '', color: 'text-steel dark:text-steel', bg: 'bg-steel/10 dark:bg-steel/5' },
           ].map((s, i) => (
             <div key={i} className={`${s.bg} rounded-2xl p-5 border border-white/30 dark:border-white/5 shadow-md`}>
@@ -203,6 +202,14 @@ export default function WorklogPage() {
                 onChange={e => setFilterMonth(e.target.value)}
                 className="rounded-lg glass border border-slate-300/30 dark:border-white/5 px-2.5 py-1 focus:outline-none focus:ring-1 focus:ring-coral dark:text-slate-200 text-slate-800 bg-transparent font-medium"
               />
+              <button
+                type="button"
+                onClick={() => setFilterMonth('')}
+                disabled={!filterMonth}
+                className={`rounded-lg px-2.5 py-1 border transition-all ${!filterMonth ? 'bg-coral text-white border-coral' : 'glass border-slate-300/30 dark:border-white/5 hover:text-coral'}`}
+              >
+                ทุกเดือน
+              </button>
             </div>
             <div className="flex items-center gap-2">
               <span>ประเภท:</span>
