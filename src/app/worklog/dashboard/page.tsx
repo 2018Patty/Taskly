@@ -9,7 +9,7 @@ import { supabase } from '@/lib/supabase';
 import {
   WorkLog, WORK_TYPES,
   calcLogHours, formatHours, formatThaiDate,
-  getWorkTypeMainCode, getWorkTypeFullLabel,
+  getWorkTypeMainCode, getWorkTypeFullLabel, getWorkTypeSub,
 } from '@/lib/worklog-types';
 import ExportMenu from '@/components/export-menu';
 import {
@@ -126,6 +126,7 @@ export default function WorklogDashboard() {
   const [startDate, setStartDate] = useState(thisMonth1);
   const [endDate, setEndDate]     = useState(today);
   const [allTime, setAllTime]     = useState(true); // ค่าเริ่มต้น: แสดงทุกเดือน (ครอบคลุมทุกรายการ)
+  const [typeFilter, setTypeFilter] = useState('all');
 
   /* tab / filter state */
   const [activeTab, setActiveTab] = useState<'overview' | 'bytype'>('overview');
@@ -159,9 +160,24 @@ export default function WorklogDashboard() {
   const safeStart = effStart <= effEnd ? effStart : effEnd;
   const safeEnd   = effStart <= effEnd ? effEnd   : effStart;
 
+  /* work type filter: 'all' | main code ('1','3','4') | sub code ('3.3.1', ...) */
+  const typeMatches = useCallback((code: string) =>
+    typeFilter === 'all'
+      || code === typeFilter
+      || (!typeFilter.includes('.') && getWorkTypeMainCode(code) === typeFilter),
+  [typeFilter]);
+
+  const typeFilterLabel = useMemo(() => {
+    if (typeFilter === 'all') return '';
+    const group = WORK_TYPES.find(g => g.mainCode === typeFilter);
+    if (group) return `หมวด ${group.mainCode} ${group.mainLabel}`;
+    const sub = getWorkTypeSub(typeFilter);
+    return sub ? `${sub.code} ${sub.label}` : typeFilter;
+  }, [typeFilter]);
+
   const filteredLogs = useMemo(
-    () => logs.filter(l => l.work_date >= safeStart && l.work_date <= safeEnd),
-    [logs, safeStart, safeEnd],
+    () => logs.filter(l => l.work_date >= safeStart && l.work_date <= safeEnd && typeMatches(l.work_type_code)),
+    [logs, safeStart, safeEnd, typeMatches],
   );
 
   const rangeDays = useMemo(() => {
@@ -238,7 +254,8 @@ export default function WorklogDashboard() {
   }, [filteredLogs, catTab, sort]);
 
   /* period label */
-  const periodLabel = safeStart === safeEnd ? fmt(safeStart) : `${fmt(safeStart)} – ${fmt(safeEnd)}`;
+  const periodLabel = (safeStart === safeEnd ? fmt(safeStart) : `${fmt(safeStart)} – ${fmt(safeEnd)}`)
+    + (typeFilterLabel ? ` · ${typeFilterLabel}` : '');
   const activePreset = allTime ? -1 : PRESETS.findIndex(p => p.start() === startDate && p.end() === endDate);
 
   if (authLoading) return (
@@ -316,6 +333,29 @@ export default function WorklogDashboard() {
                   className="glass-input rounded-xl px-3 py-2 text-sm font-semibold text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-coral transition-all cursor-pointer" />
               </div>
             </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-200/30 dark:border-white/5">
+            <label htmlFor="type-filter" className="text-[11px] font-bold text-slate-400 uppercase tracking-wider shrink-0">ประเภทงาน:</label>
+            <select id="type-filter" value={typeFilter} onChange={e => setTypeFilter(e.target.value)}
+              className={`min-w-0 flex-1 sm:flex-none sm:max-w-xl truncate rounded-xl px-3 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-coral transition-all cursor-pointer ${
+                typeFilter === 'all' ? 'glass-input text-slate-800 dark:text-white' : 'bg-coral/10 border border-coral/40 text-coral'
+              }`}>
+              <option value="all" className="bg-white dark:bg-dark-surface text-slate-800 dark:text-white">ทั้งหมด</option>
+              {WORK_TYPES.map(g => (
+                <optgroup key={g.mainCode} label={`หมวด ${g.mainCode} ${g.mainLabel}`} className="bg-white dark:bg-dark-surface text-slate-500">
+                  <option value={g.mainCode} className="text-slate-800 dark:text-white">ทั้งหมวด {g.mainCode} {g.mainLabel}</option>
+                  {g.subs.map(s => (
+                    <option key={s.code} value={s.code} className="text-slate-800 dark:text-white">{s.code} {s.label}</option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+            {typeFilter !== 'all' && (
+              <button onClick={() => setTypeFilter('all')}
+                className="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-coral transition-all">
+                ล้าง
+              </button>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-200/30 dark:border-white/5">
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider shrink-0">ช่วงด่วน:</span>
